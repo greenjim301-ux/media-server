@@ -81,7 +81,17 @@ void MsGbServerHandler::HandleRead(shared_ptr<MsEvent> evt) {
 		char *oriP2 = p2;
 		MsSipMsg sipMsg;
 		sipMsg.Parse(p2);
-		int cntLen = sipMsg.m_contentLength.GetIntVal();
+		int64_t cntLenVal = 0;
+		if (!sipMsg.m_contentLength.TryGetIntVal(cntLenVal) || cntLenVal < 0 ||
+		    cntLenVal > 0x60000000) {
+			MS_LOG_ERROR("gb content len err:%s", sipMsg.m_contentLength.m_value.c_str());
+			m_bufOff = 0;
+			if (isTcp) {
+				m_server->DelEvent(evt);
+			}
+			return;
+		}
+		int cntLen = static_cast<int>(cntLenVal);
 		int left = m_bufOff - (p2 - oriP2);
 
 		if (left < cntLen) {
@@ -89,6 +99,15 @@ void MsGbServerHandler::HandleRead(shared_ptr<MsEvent> evt) {
 			if (m_bufOff && p2 != m_bufPtr.get()) {
 				MS_LOG_DEBUG("gb server need len:%d left:%d cnt:%s", cntLen, left, p2);
 				memmove(m_bufPtr.get(), p2, m_bufOff);
+			}
+			return;
+		}
+
+		if (sipMsg.m_vias.empty()) {
+			MS_LOG_WARN("gb sip msg missing Via");
+			m_bufOff = 0;
+			if (isTcp) {
+				m_server->DelEvent(evt);
 			}
 			return;
 		}

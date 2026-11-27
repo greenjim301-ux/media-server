@@ -140,6 +140,28 @@ int64_t MsComIntVal::GetIntVal() {
 	}
 }
 
+bool MsComIntVal::TryGetIntVal(int64_t &val) const {
+	if (!m_exist) {
+		val = 0;
+		return true;
+	}
+
+	try {
+		size_t pos = 0;
+		int64_t parsed = stoll(m_value, &pos);
+		while (pos < m_value.size() && isspace(static_cast<unsigned char>(m_value[pos]))) {
+			++pos;
+		}
+		if (pos != m_value.size()) {
+			return false;
+		}
+		val = parsed;
+		return true;
+	} catch (const std::exception &) {
+		return false;
+	}
+}
+
 void MsComIntVal::SetIntVal(int64_t len) {
 	m_exist = true;
 	m_value = to_string(len);

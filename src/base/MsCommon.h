@@ -53,6 +53,7 @@ public:
 	MsComIntVal(const char *key) : MsComHeader(key) {}
 
 	int64_t GetIntVal();
+	bool TryGetIntVal(int64_t &val) const;
 	void SetIntVal(int64_t len);
 };
 

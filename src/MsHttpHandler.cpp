@@ -124,14 +124,16 @@ void MsHttpHandler::HandleRead(shared_ptr<MsEvent> evt) {
 
 		msg.Parse(p2);
 
-		int cntLen = msg.m_contentLength.GetIntVal();
-		// if cntLen over 1.5GB, reject
-		if (cntLen < 0 || cntLen > 0x60000000) {
-			MS_LOG_ERROR("content len err:%d", cntLen);
+		int64_t cntLenVal = 0;
+		// if cntLen invalid, negative, or over 1.5GB, reject
+		if (!msg.m_contentLength.TryGetIntVal(cntLenVal) || cntLenVal < 0 ||
+		    cntLenVal > 0x60000000) {
+			MS_LOG_ERROR("content len err:%s", msg.m_contentLength.m_value.c_str());
 			m_bufOff = 0;
 			m_server->DelEvent(evt);
 			return;
 		}
+		int cntLen = static_cast<int>(cntLenVal);
 
 		int left = m_bufOff - (p2 - oriP2);
 

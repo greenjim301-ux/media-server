@@ -48,7 +48,15 @@ public:
 
 			rtspMsg.Parse(p2);
 
-			int cntLen = rtspMsg.m_contentLength.GetIntVal();
+			int64_t cntLenVal = 0;
+			if (!rtspMsg.m_contentLength.TryGetIntVal(cntLenVal) || cntLenVal < 0 ||
+			    cntLenVal > 0x60000000) {
+				MS_LOG_ERROR("rtsp content len err:%s", rtspMsg.m_contentLength.m_value.c_str());
+				m_bufOff = 0;
+				m_reactor->DelEvent(evt);
+				return;
+			}
+			int cntLen = static_cast<int>(cntLenVal);
 			int left = m_bufOff - (p2 - oriP2);
 			int ret = 0;
 

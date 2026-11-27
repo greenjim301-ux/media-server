@@ -165,7 +165,13 @@ void MsGbServer::HandleRegist(MsSipMsg &sipMsg, shared_ptr<MsSocket> sock, MsIne
 			rspMsg.m_contact = sipMsg.m_contact;
 			rspMsg.m_date.SetValue(GetTimeStr());
 
-			int exp = sipMsg.m_expires.GetIntVal();
+			int64_t expVal = 0;
+			if (!sipMsg.m_expires.TryGetIntVal(expVal) || expVal < 0 || expVal > INT32_MAX) {
+				MS_LOG_WARN("reg:%s invalid expires:%s", domainID.c_str(),
+				            sipMsg.m_expires.m_value.c_str());
+				expVal = 0;
+			}
+			int exp = static_cast<int>(expVal);
 
 			if (!sock->IsTcp() &&
 			    (!sipMsg.m_contact.GetPort() || MsConfig::Instance()->GetConfigInt("useRAddr"))) {
